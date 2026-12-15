@@ -9,7 +9,7 @@
 #    menor atraso)
 #  - Solucoes com carga maxima > 1 sao ignoradas (instaveis)
 ###############################################################################
-
+setwd("/home/simoes/Tecas/UCs/DDRS/Labs/DDRS-Labs/mod03/ex04")
 source("lsroute_aux.R")       # R, L, Tr
 source("shortestpath.R")      # ShortestPath()
 source("GreedyRandomized.R")  # GreedyRandomized()  (desenvolvida por nos)

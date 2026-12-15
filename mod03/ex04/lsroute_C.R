@@ -16,8 +16,10 @@
 #     1/(Mu-Rates)), por isso funcionam sem alteracoes.
 #  3. Dimensionamento iterativo: se o MSLS nao encontra nenhuma solucao com
 #     carga < 70%, analisa-se a matriz Rates da solucao "menos inviavel" e
-#     aumenta-se a capacidade das ligacoes com carga >= 70% para o minimo que
-#     as coloca abaixo de 70% (multiplo de Step). Repete-se ate haver solucao.
+#     aumenta-se a capacidade da ligacao MAIS carregada para o minimo que a
+#     coloca abaixo de 70% (multiplo de Step). Volta-se a correr o MSLS, porque
+#     o reencaminhamento pode baixar a carga das outras ligacoes, e repete-se
+#     ate haver solucao.
 #  4. Ajuste: com o encaminhamento obtido, reduz-se cada ligacao aumentada
 #     ao minimo necessario e confirma-se com o MSLS.
 #  5. Como o processo e aleatorio, repete-se 1-4 varias vezes e escolhe-se a
@@ -36,6 +38,7 @@ LoadLimit     = 0.70          # Carga maxima admitida
 numIterations = 30            # Ciclos do MSLS em cada ronda de dimensionamento
 numRuns       = 10            # Repeticoes do dimensionamento (fica a de menor capacidade)
 numIterationsFinal = 100      # Ciclos do MSLS final, com as capacidades escolhidas
+OneAtATime    = TRUE          # Aumentar uma ligacao de cada vez (TRUE) ou todas as > 70% (FALSE)
 Step          = 10            # Granularidade dos aumentos de capacidade (Mb/s)
 C0            = 1000          # Capacidade inicial das ligacoes (Mb/s)
 
@@ -112,6 +115,11 @@ Dimension = function() {
     # Analisa a matriz Rates da solucao menos inviavel e aumenta as ligacoes >= 70%
     RatesMb = LinkRatesMb(res$LeastInfeasible)
     Over = which(R == 1 & RatesMb / Cap >= LoadLimit)
+    # Aumenta-se UMA ligacao de cada vez (a mais carregada) e volta-se a correr
+    # o MSLS: o reencaminhamento pode baixar a carga das outras ligacoes, que
+    # assim nao precisam de ser aumentadas. (Com OneAtATime = FALSE aumentam-se
+    # todas as ligacoes >= 70% de uma vez, o que leva a mais capacidade extra.)
+    if (OneAtATime) Over = Over[which.max(RatesMb[Over] / Cap[Over])]
     Cap[Over] = pmax(Cap[Over], (floor(RatesMb[Over] / LoadLimit / Step) + 1) * Step)
   }
   Solution = res$Best; Delay = res$BestDelay
